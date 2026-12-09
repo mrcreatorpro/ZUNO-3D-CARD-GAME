@@ -5,7 +5,7 @@ initializeApp({credential:cert(JSON.parse(FIREBASE_SERVICE_ACCOUNT))});
 const db=new pg.Pool({connectionString:DATABASE_URL});
 await db.query(`CREATE TABLE IF NOT EXISTS zuno_profiles(uid TEXT PRIMARY KEY, player_id UUID NOT NULL UNIQUE DEFAULT gen_random_uuid(), username VARCHAR(24) NOT NULL, created_at TIMESTAMPTZ DEFAULT now()); CREATE UNIQUE INDEX IF NOT EXISTS zuno_unique_username ON zuno_profiles (lower(username));`);
 const app=express();app.disable('x-powered-by');
-app.use(express.static('Website'));
+app.use(express.static('website'));
 app.use(cors({origin:ALLOWED_ORIGIN,methods:['GET','PUT'],allowedHeaders:['Authorization','Content-Type']}));app.use(express.json({limit:'4kb'}));app.use('/api',(_req,res,next)=>{res.set('Cache-Control','no-store');next();});
 app.get('/health',(_req,res)=>res.json({ok:true}));
 async function identity(req,res,next){try{const token=req.headers.authorization?.match(/^Bearer (\S+)$/)?.[1];if(!token)return res.status(401).json({error:'Sign in required.'});const decoded=await getAuth().verifyIdToken(token,true);if(decoded.firebase?.sign_in_provider!=='google.com')return res.status(403).json({error:'Google sign-in required.'});req.uid=decoded.uid;next();}catch{return res.status(401).json({error:'Session invalid. Sign in again.'});}}
